@@ -74,7 +74,7 @@ const Stage={
       dot=mk((x)=>{const g=x.createRadialGradient(64,64,0,64,64,30);g.addColorStop(0,'#fff');g.addColorStop(.75,'#fff');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,128,128)}),
       ring=mk((x)=>{x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.arc(64,64,51,0,7);x.stroke();for(let i=0;i<8;i++){x.save();x.translate(64,64);x.rotate(i*.785);x.fillStyle='#fff';x.fillRect(-4,-64,8,14);x.restore()}});
     const mm=(map,c,o)=>new THREE.MeshBasicMaterial({map,color:lin(c),transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-    this.mm={last:mm(soft,'#f0b35a',.38),sel:mm(soft,'#7fe0ff',.85),to:mm(dot,'#7fe0ff',.8),cap:mm(ring,'#ff4a22',.95),hint:mm(soft,'#ffe14d',.9),chk:mm(soft,'#ff1f1f',.9),cur:mm(ring,'#ffffff',.9)};
+    this.mm={last:mm(soft,'#f0b35a',.38),sel:mm(soft,'#7fe0ff',.85),to:mm(dot,'#7fe0ff',.8),cap:mm(ring,'#ff4a22',.95),hint:mm(soft,'#ffe14d',.9),chk:mm(soft,'#ff1f1f',.9),cur:mm(ring,'#ffffff',.9),good:mm(soft,'#19e85c',.95),meh:mm(soft,'#1f7dff',.95),bad:mm(soft,'#ff1a12',.95)};for(const k of ['good','meh','bad'])this.mm[k].toneMapped=false;
     for(const k of ['to','cap','hint']){const m=this.mm[k+'2']=this.mm[k].clone();m.depthTest=false;m.opacity=k==='hint'?.35:.62}
     this.marksG=new THREE.Group();S.add(this.marksG);this.mg=new THREE.PlaneGeometry(.97,.97);this.mg.rotateX(-Math.PI/2);
   },
@@ -142,6 +142,12 @@ const Stage={
       const P=R.m.geometry.attributes.position,C=R.m.geometry.attributes.color;for(let i=0;i<R.n;i++){const o=R.q[Math.min(i,R.q.length-1)],f=i<R.q.length?Math.max(0,o.l)*o.p:0;P.setXYZ(i*2,o.a.x,o.a.y,o.a.z);P.setXYZ(i*2+1,o.b.x,o.b.y,o.b.z);C.setXYZ(i*2,0,0,0);C.setXYZ(i*2+1,(c.r*.8+.12)*f*f,(c.g*.8+.12)*f*f,(c.b*.8+.12)*f*f)}P.needsUpdate=C.needsUpdate=true}
     F.gt-=k;const sp=F.lp.distanceTo(F.g.position)/Math.max(k,.001);F.lp.copy(F.g.position);if(sp>6&&F.gt<=0&&this.ghosts.length<12){F.gt=.035;this.ghost(F)}},
   unstreak(F){if(F.rib)F.rib.forEach(R=>{R.q=[];this.S.remove(R.m)})},
+  // A column of coloured light over a square: the verdict on a move
+  beacon(s,col){
+    if(this.still||this.mode==='off')return;const p=at(s),t=this.beamT||(this.beamT=this.tex(64,(x,n)=>{const g=x.createLinearGradient(0,0,0,n);g.addColorStop(0,'#000');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,n,n)}));
+    const m=[.47,.4].map((q,i)=>{const b=this.addTemp(new THREE.Mesh(new THREE.CylinderGeometry(q,q,1,i?28:4,1,true),this.glowMat(col,.8)));b.material.map=t;if(!i)b.rotation.y=Math.PI/4;b.position.set(p.x,.5,p.z);return b});m[0].scale.x=m[0].scale.z=1.38;
+    this.ring(p,col,1.5,.55);this.ring(p,col,.95,.8);this.sparks(p.clone().setY(.3),col,22,2.6,2);
+    return this.tw(1.25,(k,q)=>{const h=2.6*Math.min(1,q*7),o=q<.55?1:1-(q-.55)/.45;m.forEach((b,i)=>{b.scale.y=Math.max(.01,h*(i?.8:1));b.position.y=b.scale.y/2;b.material.opacity=o*(i?.4:.75)});this.flashL.color.copy(lin(col));this.flashL.position.set(p.x,1.3,p.z);this.flashL.intensity=5*o},E.lin).then(()=>m.forEach(b=>this.drop(b)))},
   impact(p,power=1){ // hold the frame, flare, and pull speed lines towards the hit
     if(this.rate>3||this.still)return;this.stopT=Math.max(this.stopT,.045+.05*power);this.kick=Math.max(this.kick,2.5*power);this.roll=rand(-1,1)*.03*power;
     const m=this.addTemp(new THREE.Sprite(this.starM||(this.starM=new THREE.SpriteMaterial({map:this.tex(256,(x,n)=>{x.translate(128,128);const g=x.createRadialGradient(0,0,0,0,0,126);g.addColorStop(0,'#fff');g.addColorStop(.35,'#fff');g.addColorStop(1,'#ffd9a000');x.fillStyle=g;for(let i=0;i<14;i++){x.rotate(6.283/14);const l=i%2?126:rand(60,95),w=i%2?9:6;x.beginPath();x.moveTo(-w,0);x.lineTo(0,-l);x.lineTo(w,0);x.fill()}x.beginPath();x.arc(0,0,20,0,7);x.fill()}),transparent:true,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,fog:false}))));m.position.copy(p);if(m.position.y<.3)m.position.y=.5;m.material.rotation=rand(3);
