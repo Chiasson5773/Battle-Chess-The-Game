@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess by name</title>
-<meta name="claude:search" content="A playable 3D chess game in a torchlit ruined hall, where two armies of stone statues walk, fight and shatter. Every move is named, from openings to forks and pins, and each of the thirty capture pairings has its own animated attack. Play the computer at four levels or a friend, turn the camera, replay fights, or switch to a flat board. Shows live win rates from 1.8 million games for each position and move, and reads names aloud. Also known as living-statue or battle chess.">
+<meta name="claude:search" content="A playable 3D chess game in a torchlit ruined hall, where two armies of stone statues walk, fight and shatter. Every move is named, from openings to forks and pins, and each of the thirty capture pairings has its own animated attack. Play the computer at four levels or a friend, turn the camera, replay fights, or switch to a flat board. Shows live win rates from 1.8 million games for each position, rates each move once it is played, and reads names aloud. Also known as living-statue or battle chess.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600;800&display=swap">
 <style>
@@ -23,13 +23,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 370px}
 #stage:not(.flat)::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 110px 10px #040b0d}#stage>*{z-index:2}#stage>#view{z-index:0}
 #view.hand{cursor:pointer}#view:active{cursor:grabbing}
 #name{position:absolute;inset:0 0 auto;padding:16px 20px 60px;background:linear-gradient(#071012e6,#071012a6 55%,#07101200);pointer-events:none;transition:opacity .3s}
-#stage.fight #plain,#stage.fight #note,#stage.fight #also{opacity:0}
+#stage.fight #plain,#stage.fight #note,#stage.fight #also,#stage.think #plain,#stage.think #note,#stage.think #also{opacity:0}
 #name p{margin:0;max-width:62ch}#who,#note,#also{color:var(--soft)}
 #title{font-size:clamp(34px,5vw,52px);line-height:1;margin:2px 0 6px;font-weight:800;text-wrap:balance}
 #title.long{font-size:clamp(27px,3.6vw,38px)}#plain{font-weight:700}
 @media(max-width:600px){#name{padding:12px 16px 40px;font-size:16px;line-height:1.3}}
-#cap{position:absolute;left:0;right:0;bottom:74px;text-align:center;font-size:clamp(32px,5.4vw,56px);line-height:1;font-weight:800;color:#fff;text-shadow:0 0 18px #ff5a1f,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .25s;padding:0 16px}
-#cap.on{opacity:1}
+#lines{position:absolute;inset:-10%;opacity:0;pointer-events:none;background:repeating-conic-gradient(from 3deg at var(--x,50%) var(--y,50%),#fff 0 .5deg,#fff0 .9deg 3.1deg,#fff 3.4deg 3.7deg,#fff0 4deg 7.3deg);-webkit-mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#0000 26%,#000 72%);mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#0000 26%,#000 72%)}
+#cap{position:absolute;left:0;right:0;bottom:74px;text-align:center;font-size:clamp(32px,5.4vw,56px);line-height:1;font-weight:800;color:#fff;text-shadow:0 0 18px #ff5a1f,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .18s,transform .22s cubic-bezier(.2,1.6,.4,1),letter-spacing .3s;transform:scale(1.5) skewX(-8deg);letter-spacing:.06em;padding:0 16px}
+#cap.on{opacity:1;transform:skewX(-8deg);letter-spacing:0}
+#reflect{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));padding:16px 18px;text-align:center;background:#0b1719f2;border:1px solid #6d8482;border-radius:8px;box-shadow:0 12px 40px #000a;animation:rise .35s ease-out}
+@keyframes rise{from{opacity:0;transform:translate(-50%,24px)}}
+#reflect p{margin:4px 0 0}#rhead{display:block;font:800 clamp(34px,5vw,46px)/1 "Grenze Gotisch",serif}#rname{font-weight:700;font-size:19px}#rwhy{color:var(--soft)}#rodds{margin-top:10px}#rgo{margin-top:12px;min-width:140px}
 #eye{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}#eye button{background:#0b1719d9;min-width:44px}
 #skip{position:absolute;left:12px;bottom:12px;background:#0b1719d9}
 #load{position:absolute;inset:auto 0 40%;text-align:center;font-size:20px;margin:0}
@@ -56,7 +60,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 370px}
 <p id="load" class="d3">Waking the statues…</p>
 <div id="board"></div>
 <div id="name" aria-live="polite"><p id="who">White to move</p><h2 id="title">Name your first move</h2><p id="plain">Pick a piece, or start with an opening from the list.</p><p id="note"></p><p id="also"></p></div>
+<div id="lines" class="d3" aria-hidden="true"></div>
 <div id="cap" aria-live="polite"></div>
+<div id="reflect" role="status" hidden><b id="rhead"></b><p id="rname"></p><p id="rwhy"></p><div id="rodds"><div class="bar big" id="rbar"></div><p id="rrate"></p></div><button id="rgo">Continue</button></div>
 <button id="skip" hidden>Skip fight</button>
 <div id="eye"><button id="near" class="d3" aria-label="Zoom in">+</button><button id="far" class="d3" aria-label="Zoom out">−</button><button id="reset" class="d3">Reset view</button><button id="mode">Flat board</button></div>
 <div id="promo" hidden></div>
@@ -80,7 +86,7 @@ label{display:grid;gap:3px;font-size:15px;color:var(--soft);flex:1 1 130px!impor
 .bar{display:flex;height:20px;border-radius:3px;overflow:hidden;font-size:13px;font-weight:700;line-height:20px;text-align:center;border:1px solid #6d8482}
 .bar span{overflow:hidden;white-space:nowrap;transition:width .4s}.bar .w{background:#ebe3d0;color:#1a1a18}.bar .m{background:#7b8f8c;color:#0b1719}.bar .k{background:#1c1318;color:#ffb79c}
 .big{height:32px;line-height:31px;font-size:16px}#src{margin:5px 0 0;color:var(--soft);font-size:15px}
-#opts button{grid-template-columns:52px minmax(0,1fr) 104px}#opts .o{font-size:14px;color:var(--soft);text-align:right;line-height:1.25}#opts .o b{color:var(--ink);font-size:16px}#opts .bar{height:7px;margin-top:2px}
+#judge{margin:0;padding:9px 11px;border-radius:4px;background:#0b1719;border:1px solid var(--rule)}#judge b{font-size:18px}.v{font-weight:700;font-style:normal}.v.good{color:#8fe0c8}.v.book{color:#ecca7c}.v.meh{color:#e8dcc0}.v.bad{color:#ff8f78}#score u{text-decoration:none;display:block;font-size:15px}#score .on u{color:inherit}
 #opts{max-height:300px!important}input{font:16px "Alegreya Sans",system-ui,sans-serif;min-height:44px;background:#071012;color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:0 10px;flex:1 1 100%!important}#netmsg{margin:0 0 8px}
 #empty{margin:8px 0 0;color:var(--soft)}button[aria-pressed=true]{background:var(--hot);color:#1a0a04}
 #foot{margin:0;color:var(--soft);font-size:14px}
@@ -89,13 +95,15 @@ label{display:grid;gap:3px;font-size:15px;color:var(--soft);flex:1 1 130px!impor
 <h1>Chess by name</h1>
 <div class="row"><label>Opponent<select id="level"><option value="0">Beginner computer</option><option value="1">Casual computer</option><option value="2">Club computer</option><option value="3">Strong computer</option><option value="-1">Two players</option></select></label>
 <label>Your side<select id="side"><option value="1">White</option><option value="-1">Black</option></select></label>
-<label>Fights<select id="fights"><option value="cine">Cinematic</option><option value="quick">Quick</option><option value="off">Off</option></select></label></div>
+<label>Fights<select id="fights"><option value="cine">Cinematic</option><option value="quick">Quick</option><option value="off">Off</option></select></label>
+<label class="d3w">Watch a scene<select id="scene"><option value="">Choose one…</option><option value="promo">Promotion</option><option value="mate">Checkmate</option></select></label></div>
 <div><div class="strip" id="top"></div><div class="strip" id="bot"></div></div>
-<div id="odds" hidden><div class="line"><h2>Chances now</h2><button id="oddsoff">Hide odds</button></div><div class="bar big" id="now"></div><p id="src"></p></div>
+<div id="odds" hidden><div class="line"><h2>Chances now</h2><button id="oddsoff">Hide win rates</button></div><div class="bar big" id="now"></div><p id="src"></p></div>
+<p id="judge" hidden></p>
 <div class="row"><button id="new">New game</button><button id="undo">Undo</button><button id="hint">Hint</button><button id="flip">Turn board</button><button id="back" aria-label="Previous move">◀</button><button id="fwd" aria-label="Next move, with its fight">▶</button></div>
-<div><div class="line"><h2 id="ohead">Openings from here</h2><select id="sort" aria-label="Order moves by"><option value="n">Most played</option><option value="s">Best score</option></select></div><div id="opts"></div></div>
+<div><h2 id="ohead">Openings from here</h2><div id="opts"></div></div>
 <div><h2>Moves so far</h2><div id="score"></div><p id="empty">Each move will be listed here with its name.</p></div>
-<div class="row"><button id="snd" aria-pressed="true">Sound</button><button id="say" aria-pressed="false">Read names aloud</button><button id="oddson" hidden>Show odds</button><button id="friend" hidden>Play a friend online</button><button id="copy">Copy named game</button></div>
+<div class="row"><button id="snd" aria-pressed="true">Sound</button><button id="say" aria-pressed="false">Read names aloud</button><button id="oddson" hidden>Show win rates</button><button id="friend" hidden>Play a friend online</button><button id="copy">Copy named game</button></div>
 <div id="net" hidden><h2>Online game</h2><p id="netmsg"></p><div class="row"><input id="link" readonly aria-label="Invite link"><button id="copylink">Copy invite link</button><button id="leave">Leave online game</button></div></div>
 <p id="foot">Drag to look around. Win rates: 1.8 million games between players rated 2000 or higher, from the KingBase 2017 archive. Opening names: lichess chess-openings. Voice: Kokoro.</p>
 </section>
@@ -120,7 +128,7 @@ $('defs').innerHTML='<clipPath id="half"><path d="M27 0h21v48H22c5-14 6-30 5-48z
   return `<symbol id="p${c>0?'w':'b'}${p}" viewBox="0 0 48 48"><path d="${s[0]}" fill="${a}"/><path d="${s[0]}" fill="${sh}" clip-path="url(#half)"/><path d="${s[0]}" fill="none" stroke="${ed}" stroke-width="2" stroke-linejoin="round"/><path d="${s[1]}" fill="none" stroke="${ln}" stroke-width="${p===2?2.2:1.6}" stroke-linecap="round"/></symbol>`}).join('')).join('');
 const icon=p=>`<svg aria-hidden="true"><use href="#p${p>0?'w':'b'}${Math.abs(p)}"/></svg>`;
 const KEY='chess-by-name',start=new Pos();
-let S={moves:[],level:1,side:1,flip:false,say:false,fights:'cine',sound:true,flat:false,odds:true,sort:'n'},book=new Map(),pos=new Pos(),names=[],view=0,sel=-1,opts=[],hint='',busy=false,job=0,preview=null,copied=false,fighting=false,fight=Promise.resolve(),endFight=null,fid=0,synced='',seenFlip=null,cur=-1,results=null,net=null;const est=new Map();
+let S={moves:[],level:1,side:1,flip:false,say:false,fights:'cine',sound:true,flat:false,odds:true},book=new Map(),pos=new Pos(),names=[],view=0,sel=-1,opts=[],hint='',busy=false,job=0,preview=null,copied=false,fighting=false,fight=Promise.resolve(),endFight=null,fid=0,synced='',seenFlip=null,cur=-1,results=null,net=null,pending=-1,endReflect=null;const est=new Map();
 const squares=[];
 const board=$('board');
 for(let i=0;i<64;i++){const e=document.createElement('button');e.className='sq';e.type='button';e.tabIndex=i?-1:0;e.dataset.i=i;board.append(e);squares.push(e)}
@@ -132,13 +140,17 @@ const dress=(n,m,side)=>({...n,m,side,attack:m.c?ATTACK[m.p][m.c]:''});
 function rebuild(){ // replay all moves and name them again
   pos=new Pos();names=[];let op='';
   for(let i=0;i<S.moves.length;i++){const l=pos.legal(),m=l.find(m=>uci(m)===S.moves[i]);if(!m){S.moves.length=i;break}
-    const n=nameMove(pos,m,book,op,l);op=n.opening;names.push(dress(n,m,pos.side));pos.make(m)}
+    const n=nameMove(pos,m,book,op,l);op=n.opening;const x=dress(n,m,pos.side);x.k0=pos.key();names.push(x);pos.make(m);x.k1=pos.key()}
   view=Math.min(view,S.moves.length);
 }
 const save=()=>{if(!net)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const opening=()=>names.length?names[names.length-1].opening:'';
-const nameAll=ms=>{const l=pos.legal();return ms.map(m=>dress(nameMove(pos,m,book,opening(),l),m,pos.side))};
+nameAll=ms=>{const l=pos.legal();return ms.map(m=>dress(nameMove(pos,m,book,opening(),l),m,pos.side))};
 
+// Before a move is played it gets neutral words only: no tactic name, no check or mate sign, no rating.
+const veil=x=>{const m=x.m,P=PN[m.p][0].toUpperCase()+PN[m.p].slice(1);return{...x,san:x.san.replace(/[+#]/,''),attack:x.attack,also:[],opening:'',
+  title:x.isOpening?x.title:m.fl===2?'Castle kingside':m.fl===4?'Castle queenside':m.pr?'Promote to '+PN[m.pr]:P+(m.c?' takes '+PN[m.c]+' on ':' to ')+sqName(m.t),
+  plain:x.plain.replace(/, check(mate)?$/,''),note:x.isOpening?'':'Its name and rating appear once you play it.'}};
 function render(){
   let p=pos;if(!live()){p=new Pos();for(let i=0;i<view;i++)p.make(names[i].m)}
   const last=view?names[view-1].m:null,chk=p.inCheck()?p.k[p.side]:-1,over=pos.over();
@@ -146,7 +158,7 @@ function render(){
     const s=sqAt(i),v=p.b[s],o=sel>=0&&opts.find(x=>x.m.t===s);
     e.className='sq'+((s>>4)+s&1?'':' d')+(last&&(s===last.f||s===last.t)?' last':'')+(s===sel?' sel':'')+(s===chk?' chk':'')+(o?' to'+(o.m.c?' cap':''):'')+(live()&&hint&&(s===sqOf(hint)||s===sqOf(hint.slice(2)))?' hint':'');
     e.innerHTML=(v?icon(v):'')+(i%8===0?`<small class="r">${(s>>4)+1}</small>`:'')+(i>55?`<small class="f">${sqName(s)[0]}</small>`:'');
-    e.setAttribute('aria-label',sqName(s)+(v?', '+colour(v).toLowerCase()+' '+PN[Math.abs(v)]:', empty')+(o?', '+o.title:''));
+    e.setAttribute('aria-label',sqName(s)+(v?', '+colour(v).toLowerCase()+' '+PN[Math.abs(v)]:', empty')+(o?', '+veil(o).title:''));
   });
   // captured pieces and material lead
   const lost={1:[],'-1':[]};let lead=0;
@@ -168,48 +180,53 @@ function render(){
   else if(!live())head='Go forward to the last move to play on.';
   else if(!mine())head='Waiting for the computer';
   else if(sel>=0){l=opts;head=`Your ${PN[Math.abs(pos.b[sel])]} on ${sqName(sel)} can play`}
-  else{const k=pos.key(),all=nameAll(pos.legal());l=S.odds?all.filter(x=>odd(x)):[];
-    if(l.some(x=>odd(x).n)){l=l.filter(x=>odd(x).n);head=S.sort==='s'?'Best score, draws as half':'Most played from here';l.sort((a,b)=>S.sort==='s'?solidity(b)-solidity(a):odd(b).n-odd(a).n)}
-    else if(l.length){l=l.sort((a,b)=>odd(b).s-odd(a).s).slice(0,8);head='Best chances from here'}
-    else{l=all.filter(x=>x.isOpening).sort((a,b)=>b.book-a.book);head=l.length?'Openings from here':'Pick a piece to see its moves named'}}
-  $('sort').hidden=!S.odds||sel>=0||!l.some(x=>odd(x)&&odd(x).n);
+  else{l=nameAll(pos.legal()).filter(x=>x.isOpening).sort((a,b)=>a.title.localeCompare(b.title));head=l.length?'Openings from here':'Pick a piece to see its moves'}
+  l=l.map(veil);const top=$('opts').scrollTop,was=$('ohead').textContent;
   $('ohead').textContent=head;
-  $('opts').innerHTML=l.map(x=>`<button type="button" data-u="${uci(x.m)}"><b>${esc(x.san)}</b><span>${esc(x.title)}${x.attack?`<em>${esc(x.attack)}</em>`:''}</span>${S.odds?cell(x):''}</button>`).join('');
-  $('score').innerHTML=names.map((x,i)=>`<button type="button" data-v="${i+1}" class="${i+1===view?'on':''}"><i>${i%2?'':i/2+1+'.'}</i><b>${esc(x.san)}</b><span>${esc(x.title)}${x.attack?`<em>${esc(x.attack)}</em>`:''}</span></button>`).join('');
+  $('opts').innerHTML=l.map(x=>`<button type="button" data-u="${uci(x.m)}"><b>${esc(x.san)}</b><span>${esc(x.title)}${x.attack?`<em>${esc(x.attack)}</em>`:''}</span></button>`).join('');if(was===head)$('opts').scrollTop=top;
+  $('score').innerHTML=names.map((x,i)=>`<button type="button" data-v="${i+1}" class="${i+1===view?'on':''}"><i>${i%2?'':i/2+1+'.'}</i><b>${esc(x.san)}</b><span>${esc(x.title)}${x.attack?`<em>${esc(x.attack)}</em>`:''}${mark(x)}</span></button>`).join('');
   $('empty').hidden=names.length>0;
   const on=$('score').querySelector('.on');if(on)$('score').scrollTop=on.offsetTop-$('score').firstChild.offsetTop-$('score').clientHeight+on.offsetHeight+44;
   $('undo').disabled=!S.moves.length;$('hint').disabled=busy||fighting||!!over||!live()||!mine();$('back').disabled=!view;$('fwd').disabled=live();$('copy').disabled=!names.length;
-  chances(p);$('level').disabled=$('side').disabled=!!net;$('level').value=S.level;$('fights').value=S.fights;$('snd').setAttribute('aria-pressed',S.sound);$('skip').hidden=!fighting||S.fights==='off';$('stage').classList.toggle('fight',fighting);$('side').value=S.side;$('side').disabled=!cpu();if(net)$('undo').disabled=$('hint').disabled=true;$('new').disabled=!!net&&!net.on;$('say').setAttribute('aria-pressed',S.say);
+  judged();chances(p);$('level').disabled=$('side').disabled=!!net;$('level').value=S.level;$('fights').value=S.fights;$('snd').setAttribute('aria-pressed',S.sound);$('skip').hidden=!fighting||S.fights==='off';$('stage').classList.toggle('fight',fighting);$('side').value=S.side;$('side').disabled=!cpu();if(net)$('undo').disabled=$('hint').disabled=true;$('new').disabled=!!net&&!net.on;$('say').setAttribute('aria-pressed',S.say);
   $('copy').textContent=copied?'Copied':'Copy named game';
 }
 // ---- odds: real results where at least 40 master games reached the position, else the engine's estimate ----
 const real=k=>{const c=results&&results[k.toString(36)];return c&&{c,n:c[0]+c[1]+c[2]}};
-const odd=x=>{ // for the side that plays x.m: n games, s expected score 0..1
-  const q=x.m,p=pos;if(x.odd&&(x.odd.n||x.odd.k===est.size))return x.odd;p.make(q);const r=real(p.key());p.undo();
-  if(r)return x.odd={...r,s:((x.side>0?r.c[0]:r.c[2])+r.c[1]/2)/r.n};
-  const e=est.get(p.key()),v=e&&e.find(y=>y[0]===uci(q));return v?x.odd={s:chance(v[1]),k:est.size}:null};
-const chance=v=>1/(1+Math.exp(-.0037*Math.max(-3e3,Math.min(3e3,v)))), pct=v=>Math.round(v*100), solidity=x=>{const o=odd(x);return o.s-.9/Math.sqrt(o.n)};
+const chance=v=>1/(1+Math.exp(-.0037*Math.max(-3e3,Math.min(3e3,v)))), pct=v=>Math.round(v*100);
 const bar=(w,m,k,t)=>[['w',w],['m',m],['k',k]].map(([c,v])=>v?`<span class="${c}" style="width:${v*100}%">${t&&v>.13?pct(v)+'%':''}</span>`:'').join('');
-function cell(x){
-  const o=odd(x);if(!o)return '<span class="o"></span>';
-  if(!o.n)return `<span class="o"><b>${Math.min(99,Math.max(1,pct(o.s)))}%</b> est.<span class="bar">${x.side>0?bar(o.s,0,1-o.s):bar(1-o.s,0,o.s)}</span></span>`;
-  const all=real(pos.key()),share=all?o.n/all.n:0,w=o.c.map(v=>v/o.n);
-  return `<span class="o" title="${o.n.toLocaleString()} games"><b>${pct(S.sort==='s'&&sel<0?o.s:x.side>0?w[0]:w[2])}%</b> ${S.sort==='s'&&sel<0?'score':'win'}<br>${share>=.01?pct(share)+'% play it':'rarely played'}<span class="bar">${bar(...w)}</span></span>`;
+// Rate a played move: a well-known move by how often strong players choose it, any other by how much it gave away.
+function rating(x){ // t verdict, c colour, w reason, p the same with numbers
+  const a=real(x.k0),b=real(x.k1);
+  if(/#$/.test(x.san))return{t:'Best move',c:'good',w:'That ends the game.',p:''};
+  if(a&&b&&b.n/a.n>=.02)return{t:'Good move',c:'good',w:'A well-known book move that strong players trust.',p:`${pct(b.n/a.n)}% of strong players choose it here.`};
+  const e=est.get(x.k0);if(!e)return null;const y=e.find(q=>q[0]===uci(x.m));if(!y)return null;
+  const d=chance(e[0][1])-chance(y[1]),only=e.length===1,T=only?['Only move','meh']:y===e[0]||d<.005?['Best move','good']:d<.025?['Excellent move','good']:d<.06?['Good move','good']:d<.12?['Shaky move','meh']:d<.22?['Bad move','bad']:['Blunder','bad'];
+  return{t:T[0],c:T[1],w:only?'Nothing else was legal.':d<.005?'The computer sees nothing better.':d<.06?'It keeps your position healthy.':`${sanOf(x,e[0][0])} looked better.`,p:only||d<.005?'':`It gave up about ${Math.max(1,pct(d))} points of winning chance.`};
+}
+function sanOf(x,u){const i=names.indexOf(x),p=new Pos();for(let j=0;j<i;j++)p.make(names[j].m);const m=findUci(p,u);return m?p.san(m):u}
+const mark=x=>{const j=results&&names.indexOf(x)!==pending&&rating(x);return j?`<u class="v ${j.c}">${j.t}</u>`:''};
+function judged(){ // the latest move by the player (or by either side when two people share the board)
+  const J=$('judge');J.hidden=true;if(!results)return;
+  let i=view-1;if((cpu()||net)&&live())while(i>=0&&names[i].side!==S.side)i--;
+  if(i>=0&&i!==pending){const x=names[i],j=rating(x);J.hidden=false;J.innerHTML=`${(cpu()||net)&&x.side===S.side?'Your move':colour(x.side)+'’s move'} ${esc(x.san)}: `+(j?`<b class="v ${j.c}">${j.t}</b><br>${esc(j.w)}${S.odds&&j.p?' '+esc(j.p):''}`:'rating it…')}
+  if(i>=0&&!rating(names[i]))return study(names[i].k0,S.moves.slice(0,i));
+  for(let k=names.length-1;k>=0;k--)if(!rating(names[k]))return study(names[k].k0,S.moves.slice(0,k));
 }
 function chances(p){
   $('odds').hidden=!S.odds;$('oddson').hidden=S.odds;if(!S.odds)return;
-  const o=p.over(),r=real(p.key()),e=est.get(p.key()),B=$('now');let t='';
+  const o=p.over(),r=real(p.key()),e=est.get(p.key()),B=$('now');let t='';if(pending>=0&&live()){if(!o&&!r&&!e)study(p.key(),S.moves.slice(0,view));return}
   if(o){const w=o==='mate'?(p.side<0?1:0):.5;B.innerHTML=o==='mate'?bar(w,0,1-w,1):bar(0,1,0,1);t=OVER[o]+'.'}
   else if(r){const w=r.c.map(v=>v/r.n);B.innerHTML=bar(...w,1);t=`White wins ${pct(w[0])}%, draws ${pct(w[1])}%, Black wins ${pct(w[2])}% in ${r.n.toLocaleString()} real games that reached this position.`}
   else if(e&&e.length){const v=chance(e[0][1]),w=p.side>0?v:1-v;B.innerHTML=bar(w,0,1-w,1);t=`${view?'Too few recorded games, so this is':'This is'} the computer’s estimate: White ${pct(w)}%, Black ${100-pct(w)}%, counting a draw as half.`}
   else t='Working out the chances…';
   $('src').textContent=t;B.setAttribute('role','img');B.setAttribute('aria-label',t);
-  if(!o&&!e)study(p);
+  if(!o&&!r&&!e)study(p.key(),S.moves.slice(0,view));
 }
 let scout=null,studying=null,want=null;
-function study(p){ // a second worker, so the odds never slow the opponent down
-  const k=p.key(),moves=S.moves.slice(0,view);if(studying===k)return;if(studying!==null){want=1;return}studying=k;
-  const got=l=>{studying=null;if(l)est.set(k,l);const again=want;want=null;if(l||again)render()};
+function study(k,moves){ // a second worker, so the odds never slow the opponent down
+  if(studying===k||est.has(k))return;if(studying!==null){want=1;return}studying=k;
+  const got=l=>{studying=null;est.set(k,l||[]);const again=want;want=null;if(l||again)render()};
   try{if(!scout)scout=new Worker('engine.js');scout.onmessage=e=>got(e.data.rate);scout.onerror=()=>{scout=null;self.Worker=null;got(null)};scout.postMessage({id:0,moves,rate:900})}catch(e){setTimeout(()=>got(rate(moves,250)),50)}
 }
 // Bring the statues in line with position p. During a fight only the floor marks change.
@@ -230,7 +247,7 @@ function battle(i,king){
   fighting=true;Stage.mode=S.fights;
   fight=new Promise(done=>{endFight=done;Stage.animate(x.m,{side:x.side,check:/\+$/.test(x.san),mate:/#$/.test(x.san),king}).then(()=>{if(id!==fid)return;fighting=false;Stage.set(null,fallen(i+1),true);render();done()},e=>{console.error(e);if(id!==fid)return;fighting=false;synced='';render();done()})});
 }
-function halt(){if(!fighting)return;fid++;fighting=false;synced='';Stage.stop();endFight&&endFight()}
+function halt(){if(endReflect)endReflect();pending=-1;if(!fighting)return;fid++;fighting=false;synced='';Stage.stop();endFight&&endFight()}
 const clear=()=>{sel=-1;opts=[];hint='';preview=null;$('promo').hidden=true};
 function speak(x,i=0){ // an opening family that was just named is not repeated
   if(!S.say)return;if(typeof x==='string')return Voice.say([x]);
@@ -240,14 +257,35 @@ function speak(x,i=0){ // an opening family that was just named is not repeated
 function play(m,slide=true){
   halt();const l=pos.legal(),n=nameMove(pos,m,book,opening(),l),i=names.length;
   if(is3d()&&synced!==keyOf(i)){Stage.set(pos.b,fallen(i))}
-  names.push(dress(n,m,pos.side));pos.make(m);S.moves.push(uci(m));view=S.moves.length;clear();copied=false;save();
-  battle(i,pos.k[pos.side]);render();speak(names[i],i);if(net&&names[i].side===S.side)net.send({t:'move',u:S.moves[i],n:i});
+  const nx=dress(n,m,pos.side);nx.k0=pos.key();names.push(nx);pos.make(m);nx.k1=pos.key();S.moves.push(uci(m));view=S.moves.length;clear();copied=false;save();
+  const own=!(cpu()||net)||names[i].side===S.side;pending=own?i:-1;battle(i,pos.k[pos.side]);if(own){const id=fid;fight=fight.then(()=>id===fid?reflect(i):0)}render();speak(names[i],i);if(net&&names[i].side===S.side)net.send({t:'move',u:S.moves[i],n:i});
   if(slide&&!is3d()&&!still){
     const go=(f,t)=>{const a=idx(f),b=idx(t),g=squares[b].querySelector('svg');if(!g)return;squares[b].style.zIndex=2;const w=squares[b].offsetWidth;
       g.animate([{transform:`translate(${(a%8-b%8)*w}px,${((a>>3)-(b>>3))*w}px)`},{transform:'none'}],{duration:190,easing:'ease-out'}).onfinish=()=>squares[b].style.zIndex=''};
     go(m.f,m.t);if(m.fl===2)go(m.t+1,m.t-1);if(m.fl===4)go(m.t-2,m.t+1);
   }
   reply();
+}
+// Once the piece has landed, the game pauses to say how good the move was. The opponent waits until it is over.
+function reflect(i){
+  return new Promise(done=>{
+    const x=names[i],t0=Date.now();let timer=0,over=false;
+    const end=()=>{if(over)return;over=true;clearTimeout(timer);endReflect=null;pending=-1;$('reflect').hidden=true;$('stage').classList.remove('think');render();done()};endReflect=end;
+    const show=()=>{
+      const j=rating(x);if(!j&&results&&Date.now()-t0<4500){timer=setTimeout(show,90);return}
+      if(!j)return end();pending=-1;
+      const mate=/#$/.test(x.san);$('rhead').textContent=mate?'Checkmate!':j.t+(j.c==='meh'?'':'!');$('rhead').className='v '+j.c;$('rname').textContent=`${x.san.replace(/[+#]$/,'')}, ${x.title}`;
+      $('rwhy').textContent=j.w+(S.odds&&j.p?' '+j.p:'');
+      const b=real(x.k1),e=est.get(x.k0),y=e&&e.find(q=>q[0]===uci(x.m)),o=pos.over(),B=$('rbar');let w=null,t='';
+      if(o&&!mate)t='The game is a draw.';
+      else if(mate)w=x.side>0?[1,0,0]:[0,0,1];
+      else if(b){w=b.c.map(v=>v/b.n);t=`${cpu()||net?'You win':colour(x.side)+' wins'} ${pct(x.side>0?w[0]:w[2])}% of real games from here.`}
+      else if(y){const v=chance(y[1]);w=x.side>0?[v,0,1-v]:[1-v,0,v];t=`${cpu()||net?'Your':colour(x.side)+'’s'} chances now: about ${pct(v)}%.`}
+      $('rodds').hidden=!S.odds||!w&&!t;B.hidden=!w;if(w)B.innerHTML=bar(...w,1);$('rrate').textContent=t;
+      $('reflect').hidden=false;$('stage').classList.add('think');render();if(S.say&&!mate)Voice.say([j.t]);
+      timer=setTimeout(end,mate?6000:S.fights==='cine'?4200:2800);
+    };show();
+  });
 }
 // The computer thinks in a worker, or on the page if workers are unavailable.
 let worker=null;const wait={};
@@ -273,11 +311,12 @@ function select(s){sel=s;hint='';preview=null;opts=nameAll(pos.legal().filter(m=
 function tryMove(t,slide){
   const c=opts.filter(x=>x.m.t===t);if(!c.length)return false;
   if(c.length===1){play(c[0].m,slide);return true}
-  $('promo').innerHTML=c.map(x=>`<button type="button" data-u="${uci(x.m)}">${icon(x.m.pr*pos.side)}${esc(x.title)}</button>`).join('')+'<button type="button" data-u="">Keep the pawn here</button>';
+  $('promo').innerHTML=c.map(x=>`<button type="button" data-u="${uci(x.m)}">${icon(x.m.pr*pos.side)}${esc(veil(x).title)}</button>`).join('')+'<button type="button" data-u="">Keep the pawn here</button>';
   $('promo').hidden=false;$('promo').firstChild.focus();return true;
 }
 const can=()=>!fighting&&live()&&!busy&&mine()&&!pos.over();
 function tap(s){
+  if(endReflect){endReflect();if(!mine())return}
   if(!can())return;
   if(sel>=0&&s!==sel&&tryMove(s,true))return;
   if(s!==sel&&pos.b[s]*pos.side>0)select(s);else{clear();render()}
@@ -303,7 +342,7 @@ addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 board.addEventListener('click',e=>{Stage.wake();const q=e.target.closest('.sq');if(q&&!(skip&&e.detail))tap(sqAt(+q.dataset.i));skip=false});
 board.addEventListener('focusin',e=>{if(is3d()&&e.target.matches(':focus-visible')){cur=sqAt(+e.target.dataset.i);render()}});board.addEventListener('focusout',()=>{if(cur>=0){cur=-1;if(!fighting)solidMarks()}});
 // hovering a possible move shows its name before it is played
-const show=x=>{if(x!==preview){preview=x;const n=x||(view?names[view-1]:null);
+const show=x=>{if(x)x=veil(x);if(x?.san!==preview?.san||x?.m.f!==preview?.m.f){preview=x;const n=x||(view?names[view-1]:null);
   if(!n)return render2(null);render2(x)}};
 function render2(x){ // only the name panel, so hover never rebuilds the board
   const n=x||(view?names[view-1]:null);
@@ -326,7 +365,7 @@ $('score').onclick=e=>{const b=e.target.closest('button');if(b)look(+b.dataset.v
 $('back').onclick=()=>look(view-1);$('fwd').onclick=()=>look(view+1);
 addEventListener('keydown',e=>{
   if(e.target.closest?.('select'))return;const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
-  if(e.key==='Escape'){clear();render();return}if(!d)return;
+  if(e.key==='Escape'){if(endReflect)endReflect();clear();render();return}if(!d)return;
   const i=squares.indexOf(e.target);
   if(i>=0){const n=i+d;if(n<0||n>63||Math.abs(d)===1&&n>>3!==i>>3)return;e.preventDefault();squares[i].tabIndex=-1;squares[n].tabIndex=0;squares[n].focus()}
   else if(Math.abs(d)===1){e.preventDefault();look(view+d)}
@@ -338,15 +377,28 @@ $('undo').onclick=()=>{ // back to your own turn
 $('hint').onclick=()=>{busy=true;render();$('who').textContent='Looking for a good move';ask(2,u=>{busy=false;clear();hint=u;preview=nameAll([findUci(pos,u)])[0];render();$('who').textContent='Hint: try '+preview.san})};
 $('fights').onchange=e=>{S.fights=e.target.value;save()};
 $('snd').onclick=()=>{S.sound=Stage.sound=!S.sound;Stage.wake();save();render()};
+// Any fight, the promotion or the checkmate, played on a spare board; the game waits as it was
+$('scene').insertAdjacentHTML('beforeend',[1,2,3,4,5,6].map(a=>`<optgroup label="${PN[a][0].toUpperCase()+PN[a].slice(1)} takes">`+[1,2,3,4,5].map(v=>`<option value="${a}${v}">${PN[v]}: ${ATTACK[a][v]}</option>`).join('')+'</optgroup>').join(''));
+function demo(v){
+  if(!v||!is3d())return;halt();clear();render();const q=new Pos();let m,king;const sd=S.flip?-1:1,b=q.b;
+  const go=l=>{for(const u of l.split(' '))q.make(findUci(q,u))};
+  if(v==='mate'){go('e2e4 e7e5 f1c4 b8c6 d1h5 g8f6');m=findUci(q,'h5f7')}
+  else if(v==='promo'){for(const x of 'a2 b2 c2 d2 a7 b7 c7 b8 c8 d8'.split(' '))b[sqOf(x)]=0;b[sqOf('c7')]=1;m={f:sqOf('c7'),t:sqOf('c8'),p:1,c:0,pr:5,fl:0}}
+  else{const a=+v[0],c=+v[1],f=a===2?'f3':a===1||a===6?'d4':a===4?'e3':'c3';b[sqOf('e5')]=-c;b[sqOf('e7')]=0;b[sqOf('d2')]=0;if(a===6)b[4]=0;b[sqOf(f)]=a;m={f:sqOf(f),t:sqOf('e5'),p:a,c,pr:0,fl:0}}
+  king=q.k[-1];const id=++fid;Stage.set(b,[]);Stage.marks([]);synced='';fighting=true;Stage.mode=S.fights==='off'?'cine':S.fights;Stage.wake();render();
+  const end=()=>{if(id!==fid)return;fighting=false;synced='';fight=Promise.resolve();render();if(cpu()&&!mine())reply()};
+  fight=new Promise(done=>{endFight=done;Stage.animate(m,{side:1,check:false,mate:v==='mate',king}).then(()=>{end();done()},e=>{console.error(e);end();done()})});
+}
+$('scene').onchange=e=>{const v=e.target.value;e.target.value='';demo(v);$('stage').scrollIntoView({block:'nearest'})};
 $('mode').onclick=()=>{halt();S.flat=!S.flat;save();synced='';shape();render()};
-$('near').onclick=()=>Stage.zoom(.85);$('far').onclick=()=>Stage.zoom(1.18);$('reset').onclick=()=>Stage.view(S.flip?-1:1);$('skip').onclick=()=>Stage.skip();
+$('near').onclick=()=>Stage.zoom(.85);$('far').onclick=()=>Stage.zoom(1.18);$('reset').onclick=()=>Stage.view(S.flip?-1:1);$('rgo').onclick=()=>endReflect&&endReflect();$('skip').onclick=()=>Stage.skip();
 $('flip').onclick=()=>{S.flip=!S.flip;save();render()};
 const fresh=()=>{halt();S.moves=[];clear();rebuild();view=0;copied=false;S.flip=cpu()&&S.side<0;save();reply()};
 $('new').onclick=()=>{if(!net)return fresh();S.side=-S.side;net.send({t:'new',side:-S.side});blank()};
 $('level').onchange=e=>{S.level=+e.target.value;clear();save();reply()};
 $('side').onchange=e=>{S.side=+e.target.value;S.flip=S.side<0;clear();save();reply()};
 $('say').onclick=()=>{S.say=!S.say;Stage.wake();save();render();if(S.say){Voice.load();speak(names.length?names[names.length-1].title:'Name your first move')}else Voice.stop()};
-$('oddsoff').onclick=$('oddson').onclick=()=>{S.odds=!S.odds;save();render()};$('sort').onchange=e=>{S.sort=e.target.value;save();render()};
+$('oddsoff').onclick=$('oddson').onclick=()=>{S.odds=!S.odds;save();render()};
 // ---- a friend on another computer (online.js carries the messages) ----
 const wire={
   state:()=>({t:'start',moves:S.moves,side:-S.side}),
@@ -367,15 +419,15 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(t);copied=true;$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copying is blocked here'}
 };
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const shape=()=>{const f=S.flat||!Stage.ok;$('stage').classList.toggle('flat',f);$('mode').textContent=f?'3D board':'Flat board';$('mode').hidden=!Stage.ok};
+const shape=()=>{const f=S.flat||!Stage.ok;$('stage').classList.toggle('flat',f);$('mode').textContent=f?'3D board':'Flat board';$('mode').hidden=!Stage.ok;document.querySelector('.d3w').hidden=f};
 const solidMarks=()=>render();
 // Clicking a statue or a floor square: a tall statue must not block the marked square behind it
 const aim=l=>{const [a,b]=l;if(a===undefined)return -1;const to=s=>opts.some(x=>x.m.t===s);return to(b)&&l.near?b:to(a)||b===undefined||pos.b[a]*pos.side>0&&a!==sel||!to(b)?a:b};
 function raise(){
   if(!self.THREE)throw 0;
   Stage.still=still;Stage.sound=S.sound;
-  Stage.init($('view'),{caption:t=>{if(t)$('cap').textContent=t;$('cap').classList.toggle('on',!!t)},
-    tap:l=>{Stage.wake();const s=aim(l);if(s>=0)tap(s);else if(can()){clear();render()}},
+  Stage.init($('view'),{lines:(x,y,p)=>{const l=$('lines');l.style.setProperty('--x',x+'%');l.style.setProperty('--y',y+'%');l.getAnimations().forEach(a=>a.cancel());l.animate([{opacity:Math.min(.5,.32*p),transform:'scale(1.15)'},{opacity:0,transform:'scale(1)'}],{duration:240,easing:'ease-out'})},caption:t=>{if(t)$('cap').textContent=t;$('cap').classList.toggle('on',!!t)},
+    tap:l=>{Stage.wake();const s=aim(l);if(s>=0)tap(s);else if(endReflect)endReflect();else if(can()){clear();render()}},
     hover:l=>{const s=can()?aim(l):-1,o=sel>=0&&opts.find(x=>x.m.t===s)||null;$('view').classList.toggle('hand',!!o||s>=0&&can()&&pos.b[s]*pos.side>0);if(can())show(o)}});
   Stage.snap=true;
 }
