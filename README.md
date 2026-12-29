@@ -15,6 +15,10 @@ There is nothing to build or install.
 
 Open the game from its web address, press **Play a friend online**, and send the invite link. Keep the page open. The game starts when your friend opens the link. The free public PeerJS server introduces the two browsers, and the moves then go directly between them. Some office and school networks block direct connections.
 
+## See every scene
+
+Press **Examples** on the board to watch the promotion, the draw, a checkmate by each piece, the queen falling to each piece, and every other fight.
+
 ## Files
 
 | File | What it does |

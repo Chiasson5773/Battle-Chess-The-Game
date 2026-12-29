@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess by name</title>
-<meta name="claude:search" content="A playable 3D chess game in a torchlit ruined hall, where two armies of stone statues walk, fight and shatter. Every move is named, from openings to forks and pins, and each of the thirty capture pairings has its own animated attack. Play the computer at four levels or a friend, turn the camera, replay fights, or switch to a flat board. Shows live win rates from 1.8 million games for each position, rates each move once it is played, and reads names aloud. Also known as living-statue or battle chess.">
+<meta name="claude:search" content="A playable 3D chess game in a torchlit ruined hall, where two armies of stone statues walk, fight and shatter. Every move is named, from openings to forks and pins, and each of the thirty capture pairings has its own animated attack. Play the computer at four levels or a friend, turn the camera, replay fights, browse every scene in an examples view, or switch to a flat board. Shows live win rates from 1.8 million games for each position, rates each move once it is played, and reads names aloud. Also known as living-statue or battle chess.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600;800&display=swap">
 <style>
@@ -28,6 +28,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 370px}
 #title{font-size:clamp(34px,5vw,52px);line-height:1;margin:2px 0 6px;font-weight:800;text-wrap:balance}
 #title.long{font-size:clamp(27px,3.6vw,38px)}#plain{font-weight:700}
 @media(max-width:600px){#name{padding:12px 16px 40px;font-size:16px;line-height:1.3}}
+#bars{position:absolute;inset:0;pointer-events:none}#bars::before,#bars::after{content:'';position:absolute;left:0;right:0;height:8.5%;background:#000;transition:transform .3s}#bars::before{top:0;transform:translateY(-100%)}#bars::after{bottom:0;transform:translateY(100%)}#stage.epic #bars::before,#stage.epic #bars::after{transform:none}#stage.epic #name{opacity:0}#stage.epic #cap{bottom:12%}
+#cut{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s}#cut.on{opacity:1}
 #lines{position:absolute;inset:-10%;opacity:0;pointer-events:none;background:repeating-conic-gradient(from 3deg at var(--x,50%) var(--y,50%),#fff 0 .5deg,#fff0 .9deg 3.1deg,#fff 3.4deg 3.7deg,#fff0 4deg 7.3deg);-webkit-mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#0000 26%,#000 72%);mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#0000 26%,#000 72%)}
 #cap{position:absolute;left:0;right:0;bottom:74px;text-align:center;font-size:clamp(32px,5.4vw,56px);line-height:1;font-weight:800;color:#fff;text-shadow:0 0 18px #ff5a1f,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .18s,transform .22s cubic-bezier(.2,1.6,.4,1),letter-spacing .3s;transform:scale(1.5) skewX(-8deg);letter-spacing:.06em;padding:0 16px}
 #cap.on{opacity:1;transform:skewX(-8deg);letter-spacing:0}
@@ -50,6 +52,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 370px}
 .sq.to.cap::after{inset:5%;background:none;border:5px solid var(--coal)}
 .sq small{position:absolute;font:700 13px/1 "Alegreya Sans",sans-serif;color:var(--coal);opacity:.75}.sq .r{top:3px;left:4px}.sq .f{bottom:3px;right:4px}
 #promo{position:absolute;inset:0;z-index:5;display:grid;place-content:center;gap:8px;background:#071012cc;padding:16px}
+#show{position:absolute;inset:0;z-index:6;overflow:auto;background:#0b1719;padding:16px 18px 24px}#show h2{font-size:32px;font-weight:800}#show h3{font:600 22px/1.1 "Grenze Gotisch",serif;margin:18px 0 8px}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(max-width:600px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}.shelf svg,.strip svg{filter:drop-shadow(0 0 1px #e6efec) drop-shadow(0 0 1px #e6efec)}.shelf button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center;text-align:left;min-height:64px;padding:8px 10px}.shelf button i{display:flex;font-style:normal}.shelf svg{width:30px;height:30px;margin-right:-9px}.shelf button.big1 svg{width:38px;height:38px}.shelf span{font-size:16px;line-height:1.15;padding-left:6px}.shelf small{display:block;color:#ffa27c;font-size:14px}.shelf button.seen{border-color:var(--hot)}
 #promo button{display:flex;align-items:center;gap:10px;text-align:left;min-height:56px}#promo svg{width:42px;height:42px;flex:none}
 </style>
 <main>
@@ -58,12 +62,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 370px}
 <p id="load" class="d3">Waking the statues…</p>
 <div id="board"></div>
 <div id="name" aria-live="polite"><p id="who">White to move</p><h2 id="title">Name your first move</h2><p id="plain">Pick a piece, or start with an opening from the list.</p><p id="note"></p><p id="also"></p></div>
+<div id="bars" class="d3" aria-hidden="true"></div><div id="cut" class="d3" aria-hidden="true"></div>
 <div id="lines" class="d3" aria-hidden="true"></div>
 <div id="cap" aria-live="polite"></div>
 <p id="told" role="status"></p>
 <button id="skip" hidden>Skip fight</button>
-<div id="eye"><button id="near" class="d3" aria-label="Zoom in">+</button><button id="far" class="d3" aria-label="Zoom out">−</button><button id="reset" class="d3">Reset view</button><button id="mode">Flat board</button></div>
+<div id="eye"><button id="near" class="d3" aria-label="Zoom in">+</button><button id="far" class="d3" aria-label="Zoom out">−</button><button id="reset" class="d3">Reset view</button><button id="examples" class="d3">Examples</button><button id="mode">Flat board</button></div>
 <div id="promo" hidden></div>
+<div id="show" role="dialog" aria-label="Examples" hidden><div class="line"><h2>Examples</h2><button id="unshow">Back to game</button></div><div id="shelf"></div></div>
 </section>
 <style>
 #side-panel{padding:16px 18px 24px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(100deg,#16272a,#0f1d20)}
@@ -95,8 +101,7 @@ label{display:grid;gap:3px;font-size:15px;color:var(--soft);flex:1 1 130px!impor
 <h1>Chess by name</h1>
 <div class="row"><label>Opponent<select id="level"><option value="0">Beginner computer</option><option value="1">Casual computer</option><option value="2">Club computer</option><option value="3">Strong computer</option><option value="-1">Two players</option></select></label>
 <label>Your side<select id="side"><option value="1">White</option><option value="-1">Black</option></select></label>
-<label>Fights<select id="fights"><option value="cine">Cinematic</option><option value="quick">Quick</option><option value="off">Off</option></select></label>
-<label class="d3w">Watch a scene<select id="scene"><option value="">Choose one…</option><option value="promo">Promotion</option><option value="mate">Checkmate</option></select></label></div>
+<label>Fights<select id="fights"><option value="cine">Cinematic</option><option value="quick">Quick</option><option value="off">Off</option></select></label></div>
 <div><div class="strip" id="top"></div><div class="strip" id="bot"></div></div>
 <div id="odds" hidden><div class="line"><h2>Chances now</h2><button id="oddsoff">Hide win rates</button></div><div class="bar big" id="now"></div><p id="src"></p></div>
 <p id="judge" hidden></p>
@@ -263,7 +268,7 @@ function play(m,slide=true){
   halt();const l=pos.legal(),n=nameMove(pos,m,book,opening(),l),i=names.length;
   if(is3d()&&synced!==keyOf(i)){Stage.set(pos.b,fallen(i))}
   const nx=dress(n,m,pos.side);nx.k0=pos.key();names.push(nx);pos.make(m);nx.k1=pos.key();S.moves.push(uci(m));view=S.moves.length;clear();copied=false;save();
-  const own=!(cpu()||net)||names[i].side===S.side;pending=own?i:-1;battle(i,pos.k[pos.side]);if(own){const id=fid;fight=fight.then(()=>id===fid?reflect(i):0)}render();speak(names[i],i);if(net&&names[i].side===S.side)net.send({t:'move',u:S.moves[i],n:i});
+  const own=!(cpu()||net)||names[i].side===S.side;pending=own?i:-1;battle(i,pos.k[pos.side]);{const id=fid,o=pos.over();if(own)fight=fight.then(()=>id===fid?reflect(i):0);if(o&&o!=='mate')fight=fight.then(()=>id===fid?truce():0)}render();speak(names[i],i);if(net&&names[i].side===S.side)net.send({t:'move',u:S.moves[i],n:i});
   if(slide&&!is3d()&&!still){
     const go=(f,t)=>{const a=idx(f),b=idx(t),g=squares[b].querySelector('svg');if(!g)return;squares[b].style.zIndex=2;const w=squares[b].offsetWidth;
       g.animate([{transform:`translate(${(a%8-b%8)*w}px,${((a>>3)-(b>>3))*w}px)`},{transform:'none'}],{duration:190,easing:'ease-out'}).onfinish=()=>squares[b].style.zIndex=''};
@@ -362,8 +367,8 @@ const look=v=>{ // one step forward acts the move out again
 $('score').onclick=e=>{const b=e.target.closest('button');if(b)look(+b.dataset.v)};
 $('back').onclick=()=>look(view-1);$('fwd').onclick=()=>look(view+1);
 addEventListener('keydown',e=>{
-  if(e.target.closest?.('select'))return;const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
-  if(e.key==='Escape'){if(endReflect)endReflect();clear();render();return}if(!d)return;
+  if(e.target.closest?.('select,#shelf'))return;const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
+  if(e.key==='Escape'){if(!$('show').hidden){$('unshow').click();return}if(endReflect)endReflect();clear();render();return}if(!d)return;
   const i=squares.indexOf(e.target);
   if(i>=0){const n=i+d;if(n<0||n>63||Math.abs(d)===1&&n>>3!==i>>3)return;e.preventDefault();squares[i].tabIndex=-1;squares[n].tabIndex=0;squares[n].focus()}
   else if(Math.abs(d)===1){e.preventDefault();look(view+d)}
@@ -376,18 +381,30 @@ $('hint').onclick=()=>{busy=true;render();$('who').textContent='Looking for a go
 $('fights').onchange=e=>{S.fights=e.target.value;save()};
 $('snd').onclick=()=>{S.sound=Stage.sound=!S.sound;Stage.wake();save();render()};
 // Any fight, the promotion or the checkmate, played on a spare board; the game waits as it was
-$('scene').insertAdjacentHTML('beforeend',[1,2,3,4,5,6].map(a=>`<optgroup label="${PN[a][0].toUpperCase()+PN[a].slice(1)} takes">`+[1,2,3,4,5].map(v=>`<option value="${a}${v}">${PN[v]}: ${ATTACK[a][v]}</option>`).join('')+'</optgroup>').join(''));
+const card=(v,ic,t,sub)=>`<button type="button" data-v="${v}"><i>${ic.map(icon).join('')}</i><span>${t}${sub?`<small>${sub}</small>`:''}</span></button>`,Nm=p=>PN[p][0].toUpperCase()+PN[p].slice(1),T6=[1,2,3,4,5,6];
+$('shelf').innerHTML=`<h3>Big moments</h3><div class="shelf">${card('promo',[1,5],'Pawn promotion','Trial by fire')}${card('draw',[6,-6],'Draw','The kings shake hands')}</div>
+<h3>Checkmate, by the piece that delivers it</h3><div class="shelf">${T6.map(a=>card('m'+a,[a,-6],Nm(a)+' mates',KINGSLAYER[a])).join('')}</div>
+<h3>The queen falls</h3><div class="shelf">${T6.map(a=>card(a+'5',[a,-5],Nm(a)+' takes queen',ATTACK[a][5])).join('')}</div>
+<h3>Every other fight</h3><div class="shelf">${T6.flatMap(a=>[1,2,3,4].map(v=>card(''+a+v,[a,-v],Nm(a)+' takes '+PN[v],ATTACK[a][v]))).join('')}</div>`;
+function perform(run,after){ // run a scene that is not a move; the board is put back afterwards
+  const id=++fid;synced='';fighting=true;Stage.wake();render();const end=()=>{if(id!==fid)return;fighting=false;synced='';render();after&&after()};
+  return new Promise(done=>{endFight=done;run().then(()=>{end();done()},e=>{console.error(e);end();done()})});
+}
+function truce(){const o=pos.over();return is3d()&&S.fights!=='off'&&!still&&o&&o!=='mate'?perform(()=>Stage.handshake()):0}
 function demo(v){
   if(!v||!is3d())return;halt();clear();render();const q=new Pos();let m,king;const sd=S.flip?-1:1,b=q.b;
   const go=l=>{for(const u of l.split(' '))q.make(findUci(q,u))};
-  if(v==='mate'){go('e2e4 e7e5 f1c4 b8c6 d1h5 g8f6');m=findUci(q,'h5f7')}
+  if(v[0]==='m'){const a=+v[1],[f,t]=[,['d6','d7'],['e4','f6'],['d3','b5'],['a5','a8'],['h5','f7'],['e5','e6']][a].map(sqOf);for(const x of ['b8','c8','d8','d7','e7','f7','a7','g8','f6'])b[sqOf(x)]=0;b[sqOf('d8')]=-4;b[sqOf('f8')]=-3;b[t]=0;const h=[,'d2','g1','f1','a1','d1','e1'][a];b[sqOf(h)]=0;b[f]=a;b[sqOf('e2')]=0;m={f,t,p:a,c:0,pr:0,fl:0}}
+  else if(v==='draw'){for(const x of ['a2','b1','c1','d1','f2','h1','a8','b8','c8','d8','d7','g8','h7'])b[sqOf(x)]=0}
   else if(v==='promo'){for(const x of 'a2 b2 c2 d2 a7 b7 c7 b8 c8 d8'.split(' '))b[sqOf(x)]=0;b[sqOf('c7')]=1;m={f:sqOf('c7'),t:sqOf('c8'),p:1,c:0,pr:5,fl:0}}
   else{const a=+v[0],c=+v[1],f=a===2?'f3':a===1||a===6?'d4':a===4?'e3':'c3';b[sqOf('e5')]=-c;b[sqOf('e7')]=0;b[sqOf('d2')]=0;if(a===6)b[4]=0;b[sqOf(f)]=a;m={f:sqOf(f),t:sqOf('e5'),p:a,c,pr:0,fl:0}}
-  king=q.k[-1];const id=++fid;Stage.set(b,[]);Stage.marks([]);synced='';fighting=true;Stage.mode=S.fights==='off'?'cine':S.fights;Stage.wake();render();
-  const end=()=>{if(id!==fid)return;fighting=false;synced='';fight=Promise.resolve();render();if(cpu()&&!mine())reply()};
-  fight=new Promise(done=>{endFight=done;Stage.animate(m,{side:1,check:false,mate:v==='mate',king}).then(()=>{end();done()},e=>{console.error(e);end();done()})});
+  king=q.k[-1];Stage.set(b,[]);Stage.marks([]);Stage.snap=true;Stage.mode='cine';
+  fight=perform(()=>v==='draw'?Stage.handshake():Stage.animate(m,{side:1,check:false,mate:v[0]==='m',king}),()=>{fight=Promise.resolve();gallery(true);if(cpu()&&!mine())reply()});
 }
-$('scene').onchange=e=>{const v=e.target.value;e.target.value='';demo(v);$('stage').scrollIntoView({block:'nearest'})};
+const gallery=on=>{$('show').hidden=!on;if(on){const b=$('shelf').querySelector('.seen')||$('unshow');b.focus({preventScroll:true})}};
+$('examples').onclick=()=>{halt();clear();render();gallery(true)};
+$('unshow').onclick=()=>{gallery(false);if(cpu()&&!mine()&&!busy)reply()};
+$('shelf').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('shelf').querySelectorAll('.seen').forEach(x=>x.classList.remove('seen'));b.classList.add('seen');gallery(false);demo(b.dataset.v)};
 $('mode').onclick=()=>{halt();S.flat=!S.flat;save();synced='';shape();render()};
 $('near').onclick=()=>Stage.zoom(.85);$('far').onclick=()=>Stage.zoom(1.18);$('reset').onclick=()=>Stage.view(S.flip?-1:1);$('skip').onclick=()=>Stage.skip();
 $('flip').onclick=()=>{S.flip=!S.flip;save();render()};
@@ -417,14 +434,14 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(t);copied=true;$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copying is blocked here'}
 };
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const shape=()=>{const f=S.flat||!Stage.ok;$('stage').classList.toggle('flat',f);$('mode').textContent=f?'3D board':'Flat board';$('mode').hidden=!Stage.ok;document.querySelector('.d3w').hidden=f};
+const shape=()=>{const f=S.flat||!Stage.ok;$('stage').classList.toggle('flat',f);$('mode').textContent=f?'3D board':'Flat board';$('mode').hidden=!Stage.ok;};
 const solidMarks=()=>render();
 // Clicking a statue or a floor square: a tall statue must not block the marked square behind it
 const aim=l=>{const [a,b]=l;if(a===undefined)return -1;const to=s=>opts.some(x=>x.m.t===s);return to(b)&&l.near?b:to(a)||b===undefined||pos.b[a]*pos.side>0&&a!==sel||!to(b)?a:b};
 function raise(){
   if(!self.THREE)throw 0;
   Stage.still=still;Stage.sound=S.sound;
-  Stage.init($('view'),{lines:(x,y,p)=>{const l=$('lines');l.style.setProperty('--x',x+'%');l.style.setProperty('--y',y+'%');l.getAnimations().forEach(a=>a.cancel());l.animate([{opacity:Math.min(.5,.32*p),transform:'scale(1.15)'},{opacity:0,transform:'scale(1)'}],{duration:240,easing:'ease-out'})},caption:t=>{if(t)$('cap').textContent=t;$('cap').classList.toggle('on',!!t)},
+  Stage.init($('view'),{epic:on=>$('stage').classList.toggle('epic',on),cut:on=>$('cut').classList.toggle('on',on),lines:(x,y,p)=>{const l=$('lines');l.style.setProperty('--x',x+'%');l.style.setProperty('--y',y+'%');l.getAnimations().forEach(a=>a.cancel());l.animate([{opacity:Math.min(.5,.32*p),transform:'scale(1.15)'},{opacity:0,transform:'scale(1)'}],{duration:240,easing:'ease-out'})},caption:t=>{if(t)$('cap').textContent=t;$('cap').classList.toggle('on',!!t)},
     tap:l=>{Stage.wake();const s=aim(l);if(s>=0)tap(s);else if(endReflect)endReflect();else if(can()){clear();render()}},
     hover:l=>{const s=can()?aim(l):-1,o=sel>=0&&opts.find(x=>x.m.t===s)||null;$('view').classList.toggle('hand',!!o||s>=0&&can()&&pos.b[s]*pos.side>0);if(can())show(o)}});
   Stage.snap=true;

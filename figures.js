@@ -142,8 +142,8 @@ function figure(piece){
 }
 let hitGeo,hitMat;
 function rest(F){
-  const B=protos[F.piece].bones;for(const n in F.b){F.b[n].rotation.set(0,0,0);F.b[n].position.set(...B[n].at);F.b[n].visible=true}
-  F.b.body.scale.setScalar(1);F.g.scale.setScalar(F.scale);F.wa=0;F.act=false;
+  const B=protos[F.piece].bones;for(const n in F.b){F.b[n].rotation.set(0,0,0);F.b[n].position.set(...B[n].at);F.b[n].visible=true;F.b[n].scale.setScalar(1)}
+  F.b.body.scale.setScalar(1);F.g.scale.setScalar(F.scale);F.g.visible=true;F.wa=0;F.act=false;
   const r=REST[F.type];for(const n of ['armR','armL'])if(r[n])F.b[n].rotation.set(...r[n].map(v=>v*RAD));
   if(F.b.weapon){F.wa=r.weapon;F.b.weapon.rotation.x=(r.weapon-r.armR[0])*RAD}
 }
