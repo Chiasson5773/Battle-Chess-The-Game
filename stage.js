@@ -15,7 +15,7 @@ const Stage={
     makeMaterials(this.noise);this.lights();this.hall();this.board();this.fx();
     const env=new THREE.Scene();env.background=lin('#16282c');const pl=(c,i,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:lin(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)};
     pl('#bfe6f5',2.6,0,8,-6,7,4);pl('#ff9a52',3,-8,2,3,3,3);pl('#ff9a52',2.6,8,2,3,3,3);
-    const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(env,.03).texture;pm.dispose();
+    const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(env,.03).texture;stoneMat[-1].envMap=pm.fromScene(steelRoom(),.012).texture;pm.dispose();
     this.input(canvas);this.ro=new ResizeObserver(()=>this.size());this.ro.observe(canvas.parentNode);this.size();
     this.ok=true;let last=performance.now(),slow=0,n=0;
     const loop=t=>{requestAnimationFrame(loop);if(!this.on||document.hidden){last=t;return}
@@ -105,7 +105,7 @@ const Stage={
   ring(p,col,r=2,d=.6,y=.05){const m=this.addTemp(new THREE.Mesh(new THREE.RingGeometry(.82,1,40),this.glowMat(col)));m.rotation.x=-Math.PI/2;m.position.set(p.x,y,p.z);return this.tw(d,k=>{m.scale.setScalar(.1+r*k);m.material.opacity=1-k},E.out).then(()=>this.drop(m))},
   bolt(p,col){const g=this.addTemp(new THREE.Group());let a=V3(p.x+rand(-1.5,1.5),9,p.z+rand(-1.5,1.5));const n=9;for(let i=1;i<=n;i++){const k=i/n,b=V3(a.x+(p.x-a.x)*k+(i<n?rand(-.35,.35):0),9+(p.y-9)*k,a.z+(p.z-a.z)*k+(i<n?rand(-.35,.35):0)),m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,5,1,true),this.glowMat(i%2?col:'#ffffff'));this.span(m,a,b,.045);g.add(m);a=b}
     this.flash(p,col,12);this.shake(.12);this.snd('bolt');return this.tw(.28,k=>{g.visible=Math.random()>.25;g.children.forEach(m=>m.material.opacity=1-k)},E.in).then(()=>this.drop(g))},
-  gravel(p,col,n,f=2.4){const c=lin(col);for(let i=0;i<n;i++){const j=this.ri=(this.ri+1)%150,k=this.rk[j];k.p.set(p.x+rand(-.2,.2),p.y+rand(-.3,.4),p.z+rand(-.2,.2));k.v.set(rand(-1,1)*f,rand(.3,1.3)*f,rand(-1,1)*f);k.l=rand(1.4,2.6);k.s=rand(.02,.075);this.rocks.setColorAt(j,c)}this.rocks.instanceColor.needsUpdate=true},
+  gravel(p,col,n,f=2.4){if(col===ARMY[-1].stone||col===ARMY[-1].dark)col=ARMY[-1].chip;const c=lin(col);for(let i=0;i<n;i++){const j=this.ri=(this.ri+1)%150,k=this.rk[j];k.p.set(p.x+rand(-.2,.2),p.y+rand(-.3,.4),p.z+rand(-.2,.2));k.v.set(rand(-1,1)*f,rand(.3,1.3)*f,rand(-1,1)*f);k.l=rand(1.4,2.6);k.s=rand(.02,.075);this.rocks.setColorAt(j,c)}this.rocks.instanceColor.needsUpdate=true},
   // Break a figure into pieces of its own surface. opt: n, dir, force, up, plane (cut), style
   shatter(F,o={}){
     const {n=13,dir=V3(0,0,0),force=2,up=2,plane=null,slow=0,rise=0,spread=1}=o;F.g.updateMatrixWorld(true);
@@ -125,9 +125,9 @@ const Stage={
     if(!this.fg){const mk=(cs)=>{const P=[],C=[];cs.forEach(([c,k,y0],q)=>{const pr=[[0,0],[.3,.1],[.42,.32],[.3,.68],[.17,1.05],[.05,1.45],[0,1.7]],k3=lin(c),n=7,pt=(i,j)=>{const [rr,y]=pr[i],t=j/n*6.283+y*1.3+q;return[Math.sin(t)*rr*k+Math.sin(y*3+q)*.09*y,y0+y*k,Math.cos(t)*rr*k+Math.cos(y*2.4)*.05*y]};
         for(let i=0;i<pr.length-1;i++)for(let j=0;j<n;j++)for(const v of [pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i,j),pt(i+1,j+1),pt(i+1,j)]){P.push(...v);const s=.82+.3*(j%2)+.12*i/6;C.push(k3.r*s,k3.g*s,k3.b*s)}});
         const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g};
-      this.fg=[[[['#ff6a12',1,0]],[['#ffb52a',.7,0]],[['#fff0a0',.4,0]]].map(mk),[[['#2f7df0',1,0]],[['#66ccff',.7,0]],[['#effcff',.4,0]]].map(mk)];
+      this.fg=[[[['#d40018',1,0]],[['#ff2338',.7,0]],[['#ffd0d0',.36,0]]].map(mk),[[['#ff6a12',1,0]],[['#ffb52a',.7,0]],[['#fff0a0',.4,0]]].map(mk),[[['#2f7df0',1,0]],[['#66ccff',.7,0]],[['#effcff',.4,0]]].map(mk)];
       this.fms=[.72,.85,1].map(o=>new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:o,depthWrite:false,fog:false,toneMapped:false}))}
-    const m=new THREE.Group();this.fg[cool?1:0].forEach((g,i)=>{const q=new THREE.Mesh(g,this.fms[i]);q.renderOrder=6+i;m.add(q)});m.scale.setScalar(size);m.userData={f:1,s:size,h:1,p:rand(9),w:rand(.8,1.3)};this.flames.push(m);return m},
+    const m=new THREE.Group();this.fg[cool===true?2:cool===false?0:1].forEach((g,i)=>{const q=new THREE.Mesh(g,this.fms[i]);q.renderOrder=6+i;m.add(q)});m.scale.setScalar(size);m.userData={f:1,s:size,h:1,p:rand(9),w:rand(.8,1.3)};this.flames.push(m);return m},
   burst(p,n,r,size,d=.7,cool){ // a ring of fire running outwards
     return Promise.all(Array.from({length:n},(_,i)=>{const t=i/n*6.283,m=this.addTemp(this.flame(size,cool));m.userData.h=0;return this.tw(d,k=>{m.position.set(p.x+Math.sin(t)*r*k,p.y,p.z+Math.cos(t)*r*k);m.userData.h=Math.sin(Math.min(1,k*1.05)*3.1416)},E.out).then(()=>this.drop(m))}))},
   // ---- speed: afterimages, blade streaks, frozen impact frames ----
@@ -194,6 +194,8 @@ const Stage={
     spare.forEach(F=>this.S.remove(F.g))}
     // fallen pieces lie beside the board
     const key=dead.join();if(key!==this.dkey){this.dkey=key;this.dead.forEach(F=>this.S.remove(F.g));const n={1:0,'-1':0};this.dead=dead.map(p=>{const F=figure(p),c=F.side,i=n[c]++;F.hit.visible=false;F.g.position.set((i>7?6.55:5.55)*c,i>7?-.62:-.45,c*(3.6-(i%8)*1.02));F.g.rotation.set(-Math.PI/2+.12,0,c*(1.2+(i*37%10)/12),'YXZ');F.g.scale.setScalar(.62);F.b.head.rotation.z=.5;F.g.traverse(m=>{if(m.userData.glow)m.visible=false});this.S.add(F.g);return F})}
+    // a fight cut short can leave its victim, or a half-made queen, standing about: nothing stays that is not on the board or beside it
+    const known=new Set([...this.figs.values(),...this.dead].map(F=>F.g));for(const o of this.S.children.slice())if(o.userData.fig&&!known.has(o)){this.unstreak(o.userData.fig);this.S.remove(o)}
   },
   stop(){if(this.cb&&this.cb.epic){this.cb.epic(false);this.cb.cut(false)}this.dead.forEach(F=>F.g.visible=true);this.tweens.length=0;this.rate=1;this.busy=false;this.cam.cine=null;this.temp.forEach(o=>{if(o.userData.f)o.userData.dead=1;this.S.remove(o)});this.temp=[];this.ghosts.forEach(o=>this.S.remove(o.g));this.ghosts=[];this.stopT=this.slowT=0;this.fresh=3;for(const F of this.figs.values())this.unstreak(F);if(this.victim){this.unstreak(this.victim);this.victim=null}this.caption('')},
   caption(t){this.cb&&this.cb.caption(t)},

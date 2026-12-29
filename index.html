@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess by name</title>
-<meta name="claude:search" content="A playable 3D chess game in a torchlit ruined hall, where two armies of stone statues walk, fight and shatter. Every move is named, from openings to forks and pins, and each of the thirty capture pairings has its own animated attack. Play the computer at four levels or a friend, turn the camera, replay fights, browse every scene in an examples view, or switch to a flat board. Shows live win rates from 1.8 million games for each position, rates each move once it is played, and reads names aloud. Also known as living-statue or battle chess.">
+<meta name="claude:search" content="A playable 3D chess game in a torchlit ruined hall, where an ivory army and a blackened steel army walk, fight and shatter. Every move is named, from openings to forks and pins, and each of the thirty capture pairings has its own animated attack. Play the computer at four levels or a friend, turn the camera, replay fights, browse every scene in an examples view, or switch to a flat board. Shows live win rates from 1.8 million games for each position, rates each move once it is played, and reads names aloud. Also known as living-statue or battle chess.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600;800&display=swap">
 <style>
@@ -129,7 +129,7 @@ const SHAPE=[,
 ['M24 4a2.700 2.700 0 0 1 1.500 5l4 9 5.500-7.500a2.700 2.700 0 1 1 3.200 1L35 27l-2 9H15l-2-9-3.200-15.500a2.700 2.700 0 1 1 3.200-1L18.500 18l4-9A2.700 2.700 0 0 1 24 4zM12 36h24c2 0 4 6 4 6H8s2-6 4-6z','M13.500 27.500c7-2.500 14-2.500 21 0M13 36.500h22'],
 ['M22 2h4v3.500h3.500v4H26V13c1.500.6 2.600 1.800 3 3.500 6-3 12-.5 12 5.500 0 5.500-5 8-7 14H14c-2-6-7-8.500-7-14 0-6 6-8.500 12-5.500.4-1.700 1.500-2.900 3-3.500V9.500h-3.500v-4H22zM12 36h24c2 0 4 6 4 6H8s2-6 4-6z','M24 18v11M15 30.500c6-2 12-2 18 0M13 36.500h22']];
 $('defs').innerHTML='<clipPath id="half"><path d="M27 0h21v48H22c5-14 6-30 5-48z"/></clipPath>'+[1,-1].map(c=>SHAPE.map((s,p)=>{
-  const [a,sh,ln,ed]=c>0?['#fff','#c3cdf2','#101430','#101430']:['#1c2250','#0b0e26','#a9b8f5','#0b0e26'];
+  const [a,sh,ln,ed]=c>0?['#fff','#c3cdf2','#101430','#101430']:['#26282e','#0e0f12','#ff3a50','#08090b'];
   return `<symbol id="p${c>0?'w':'b'}${p}" viewBox="0 0 48 48"><path d="${s[0]}" fill="${a}"/><path d="${s[0]}" fill="${sh}" clip-path="url(#half)"/><path d="${s[0]}" fill="none" stroke="${ed}" stroke-width="2" stroke-linejoin="round"/><path d="${s[1]}" fill="none" stroke="${ln}" stroke-width="${p===2?2.2:1.6}" stroke-linecap="round"/></symbol>`}).join('')).join('');
 const icon=p=>`<svg aria-hidden="true"><use href="#p${p>0?'w':'b'}${Math.abs(p)}"/></svg>`;
 const KEY='chess-by-name',start=new Pos();
